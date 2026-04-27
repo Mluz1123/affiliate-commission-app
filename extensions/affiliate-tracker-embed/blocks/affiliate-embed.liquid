@@ -1,0 +1,17 @@
+{% comment %}
+  Affiliate Tracker Embed Block
+  Se ejecuta en cada página del storefront para capturar el parámetro ?ref=
+  y persistir el código del afiliado en una cookie.
+  
+  El comerciante debe activar este bloque en su tema (App Embeds).
+{% endcomment %}
+
+<script src="{{ 'affiliate-tracker.js' | asset_url }}" defer></script>
+
+{% schema %}
+  {
+    "name": "Affiliate Tracker",
+    "target": "head",
+    "settings": []
+  }
+{% endschema %}

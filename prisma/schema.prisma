@@ -1,0 +1,110 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// Note that some adapters may set a maximum length for the String type by default, please ensure your strings are long
+// enough when changing adapters.
+// See https://www.prisma.io/docs/orm/reference/prisma-schema-reference#string for more information
+datasource db {
+  provider = "sqlite"
+  url      = "file:dev.sqlite"
+}
+
+model Session {
+  id            String    @id
+  shop          String
+  state         String
+  isOnline      Boolean   @default(false)
+  scope         String?
+  expires       DateTime?
+  accessToken   String
+  userId        BigInt?
+  firstName     String?
+  lastName      String?
+  email         String?
+  accountOwner  Boolean   @default(false)
+  locale        String?
+  collaborator  Boolean?  @default(false)
+  emailVerified Boolean?  @default(false)
+  refreshToken        String?
+  refreshTokenExpires DateTime?
+}
+
+// ============================================
+// AFFILIATE & COMMISSION ENGINE MODELS
+// ============================================
+
+/// Representa un afiliado registrado por el comerciante.
+/// Cada afiliado tiene un código único por tienda (ej: TIENDASMART2026).
+model Affiliate {
+  id             String         @id @default(cuid())
+  shop           String         // Dominio de la tienda (multi-tenant)
+  code           String         // Código único del afiliado
+  name           String
+  email          String?
+  commissionRate Float          @default(5.0) // Porcentaje que gana el afiliado por venta
+  isActive       Boolean        @default(true)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  referralSales  ReferralSale[]
+
+  @@unique([shop, code])
+  @@index([shop])
+  @@index([shop, isActive])
+}
+
+/// Registra cada venta referida por un afiliado.
+/// Incluye cálculos de comisión del afiliado y tarifa de servicio de la app.
+model ReferralSale {
+  id                  String    @id @default(cuid())
+  shop                String
+  affiliateId         String
+  orderId             String    // ID de orden de Shopify (para idempotencia)
+  orderTotal          Float     // Monto total de la venta
+  currency            String    @default("USD")
+  affiliateCommission Float     // Monto a pagar al afiliado
+  appServiceFee       Float     // 5% del orderTotal — ingreso de la app
+  usageRecordId       String?   // GID del UsageRecord de Shopify
+  status              String    @default("pending") // pending | billed | failed
+  idempotencyKey      String    @unique
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+  affiliate           Affiliate @relation(fields: [affiliateId], references: [id], onDelete: Cascade)
+
+  @@unique([shop, orderId])
+  @@index([shop])
+  @@index([shop, affiliateId])
+  @@index([status])
+}
+
+/// Almacena la suscripción de billing activa de cada tienda.
+/// Se usa para crear UsageRecords cuando llegan conversiones.
+model BillingSubscription {
+  id                     String   @id @default(cuid())
+  shop                   String   @unique
+  subscriptionId         String   // GID de AppSubscription de Shopify
+  subscriptionLineItemId String   // GID de AppSubscriptionLineItem de Shopify
+  status                 String   @default("active") // active | cancelled | frozen
+  cappedAmount           Float    @default(100.0)
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  @@index([shop])
+}
+
+/// Log de eventos para auditoría y depuración.
+/// Registra cada conversión recibida, billing creado o fallido.
+model EventLog {
+  id             String   @id @default(cuid())
+  shop           String
+  eventType      String   // conversion_received | billing_created | billing_failed
+  payload        String   // JSON stringificado del payload
+  processedAt    DateTime @default(now())
+  idempotencyKey String?
+
+  @@index([shop, eventType])
+  @@index([idempotencyKey])
+}

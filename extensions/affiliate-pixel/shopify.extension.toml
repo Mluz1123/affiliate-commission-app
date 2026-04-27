@@ -1,0 +1,18 @@
+api_version = "2025-10"
+uid = "ef9e6b46-8fbc-c69c-958d-31283597744b50960b5c"
+
+[[extensions]]
+name = "Affiliate Tracking Pixel"
+handle = "affiliate-tracking-pixel"
+type = "web_pixel"
+runtime_context = "strict"
+
+[extensions.capabilities]
+network_access = true
+
+[extensions.settings]
+type = "object"
+
+[extensions.settings.fields.appUrl]
+name = "App URL"
+type = "single_line_text_field"

@@ -1,0 +1,11 @@
+name = "Affiliate Tracker"
+type = "theme_app_extension"
+uid = "98abf6e4-5075-4aac-8ecd-f454dc4585a7b34de535"
+
+[settings]
+
+  [[settings.fields]]
+  key = "cookie_days"
+  type = "number_integer"
+  name = "Cookie Duration (days)"
+  description = "How many days the affiliate cookie should persist"
